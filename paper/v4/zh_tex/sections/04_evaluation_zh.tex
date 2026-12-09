@@ -1,0 +1,124 @@
+% !TeX root = ../main.tex
+% 第四章结果与讨论草稿：按“基线与无示例→B1示例学习→B2端到端选择→案例与讨论”重写。
+% 无示例比较均按冻结的 60 例正式评估集统计。
+\section{结果与讨论}
+
+本章在冻结的 60 个事件组合上比较 B0、B1 和 B2。本章节主要考察了RAG-LLM预检工作流在学习金标准示例条件下证据覆盖与行动选择的端到端表现，以及代表性案例和实施边界。
+
+\subsection{基线与无示例条件：证据覆盖不等于正确行动}
+
+本节比较未向 RAG-LLM 提供固定示例上下文时，各基线工作流的证据选择与核查建议生成结果。B0 使用 BM25 Top-K 检索与标签机械投票；B1 使用与 B0 完全相同的候选证据包，仅将投票替换为 LLM 行动选择；B2 则要求 LLM 从完整的 300 张人工证据卡中选择候选证据，再输出行动建议。三种配置分别对应词汇检索加规则映射、固定检索条件下的零样本行动推理，以及零样本端到端证据选择。
+
+表~\ref{tab:zero-shot-main} 将候选证据语义质量、语义--行动对质量和最终行动表现并列报告。B0 中，BM25 候选包在候选证据数 \(K\geq5\) 时即能达到完整语义候选覆盖（\(\mathrm{SCC@K}=1\)），但标签投票的 \(\mathrm{Acc}\) 仍仅为 0.2500--0.2667。这表明BM25 已能为多数案例提供至少一项与金标准检查意图一致的候选依据，但仅依据证据卡的既定标签和语义进行机械投票，无法结合当前事件组合判断哪一类核查应被优先开展，使得候选证据不能稳定转化为正确行动。B1 零样本使用与B0完全相同的BM25候选证据包，且由表 \ref{tab:zero-shot-main}可知其准确率相较于B0已有了显著的提升:随着 \(K\) 增大，其 \(\mathrm{Acc}\) 从 0.2333 提升至 0.4833。这已经可以说明 LLM 能够对候选证据中进行内容的理解并得出比传统语义投票更好的结果。然而，在没有固定示例的条件下，LLM模型仍未稳定掌握四类检查建议的任务边界，证据条件下的行动映射能力有限。B2 零样本在证据选择与行动选择两个阶段均使用 LLM。其 \(\mathrm{SCC@K}\) 始终为 1，且 \(\mathrm{SF1@K}\) 略高于 B0，表明模型能够从全库中选出语义相关的候选依据；但其 \(\mathrm{Acc}\) 和 \(\mathrm{SCA\mbox{-}F1@K}\) 低于使用相同 BM25 候选包的 B1，\(\mathrm{MF1}\) 甚至低于 B0。这意味着全库 LLM 证据选择引入的额外不确定性抵消了部分语义检索收益：模型虽能获得相关证据，却难以稳定地将其与当前事件组合及固定检查建议对应。B2 未将 \(K=10\) 纳入正式无示例比较：较长候选上下文下，行动输出合同合规率降至 0.4333，并出现 41 个错误输出。因此，后续 B2 实验限定在 \(K\in\{3,5,8\}\)，以保证端到端比较建立在可稳定执行的配置上。
+\begin{figure*}[!t]
+  \centering
+ \captionof{table}{无固定示例上下文时 B0、B1 与 B2 在冻结 60 例评估集上的比较。}
+\label{tab:zero-shot-main}
+\small
+\begin{tabular}{c c c c c c c}
+\hline
+配置 & \(K\) & SF1@K & SCC@K & SCA-F1@K & Acc & MF1 \\
+\hline
+B0 & 3  & 0.4188 & 0.9000 & 0.1698 & 0.2500 & 0.1667 \\
+B0 & 5  & 0.4749 & 1.0000 & 0.1458 & 0.2500 & 0.1744 \\
+B0 & 8  & 0.5325 & 1.0000 & 0.1692 & 0.2667 & 0.2079 \\
+B0 & 10 & 0.5374 & 1.0000 & 0.1665 & 0.2500 & 0.1974 \\
+\hline
+B1 零样本 & 3  & 0.4188 & 0.9000 & 0.1587 & 0.2333 & 0.2258 \\
+B1 零样本 & 5  & 0.4749 & 1.0000 & 0.1860 & 0.3167 & 0.2551 \\
+B1 零样本 & 8  & 0.5325 & 1.0000 & 0.2701 & 0.4333 & 0.3401 \\
+B1 零样本 & 10 & 0.5374 & 1.0000 & 0.3063 & 0.4833 & 0.3686 \\
+\hline
+B2 零样本 & 3 & 0.5180 & 1.0000 & 0.1708 & 0.2667 & 0.1652 \\
+B2 零样本 & 5 & 0.5875 & 1.0000 & 0.1765 & 0.2500 & 0.1190 \\
+B2 零样本 & 8 & 0.5719 & 1.0000 & 0.1719 & 0.2500 & 0.1210 \\
+\hline
+\end{tabular}
+
+\vspace{2\baselineskip}
+
+
+
+  \begin{minipage}[t]{0.43\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/b1_kn_acc_heatmap.png}\\[-2pt]
+    \small (a) \(\mathrm{Acc}\)
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.43\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/b1_kn_mf1_heatmap.png}\\[-2pt]
+    \small (b) \(\mathrm{MF1}\)
+  \end{minipage}\\[3pt]
+
+  \begin{minipage}[t]{0.43\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/b1_kn_sca_f1_heatmap.png}\\[-2pt]
+    \small (c) \(\mathrm{SCA\mbox{-}F1@K}\)
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.43\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/b1_kn_token_cost_heatmap.png}\\[-2pt]
+    \small (d) Token cost（平均总 token/池）
+  \end{minipage}
+
+\captionof{figure}{B1 固定示例实验中 \(K\) 与 \(n\) 对最终行动表现、证据--行动联合质量和 token 成本的影响。颜色和单元标注均表示三个冻结示例池上的均值；\(\mathrm{SCA\mbox{-}F1@K}\) 要求候选证据语义与最终行动同时正确，token cost 表示单个示例池完成 60 例评估的总 token 消耗。}
+\label{fig:b1-k-n}
+
+\end{figure*}
+
+\FloatBarrier
+
+
+
+\subsection{B1：固定候选证据条件下的示例学习与收益平台}
+
+B1 仅要求LLM对固定检查建议进行判断。B1中\(\mathrm{Acc}\)、\(\mathrm{MF1}\) 与 \(\mathrm{SCA\mbox{-}F1@K}\) 随 \(n\) 的变化主要反映了模型在不同数量的证据条件下，经学习不同数量n的黄金集示例而获得的选择固定检查建议的能力。图~\ref{fig:b1-k-n} 以 \(K\)--\(n\) 热力图展示 \(\mathrm{Acc}\)、\(\mathrm{MF1}\)、\(\mathrm{SCA\mbox{-}F1@K}\) 和平均总 token池。
+与 4.1 节的无示例结果相比，学习固定示例显著改善了 B1 对人工建议的判断。如图~\ref{fig:b1-k-n}(a)所示，加入 \(n=4\) 个固定示例后，各 \(K\) 下的 \(\mathrm{Acc}\) 已提升至 0.7056--0.8000；当 \(n=8\) 时，\(K=3,5,8,10\) 的 \(\mathrm{Acc}\) 分别达到 0.9389、0.9389、0.9500 和 0.9611。这表明完整案例示例能够给模型提供事件候选证据与检查建议之间的具体对应方式，使模型能够在既定候选证据边界内完成更稳定的优先核查选择。
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/b1_n_mf1_lines.png}
+  \caption{B1 固定示例学习曲线：不同候选证据数量 \(K\) 下的宏平均 F1 值 \(\mathrm{MF1}\)。\(n=0\) 表示 B1 零样本}
+  \label{fig:b1-n-mf1}
+\end{figure}
+
+
+但是该性能增长并不总是呈现线性提升，如图~\ref{fig:b1-n-mf1} 所示，B1 各 \(K\) 下的曲线均在 \(n=4\) 至 \(n=8\) 之间快速上升：\(n=8\) 时，\(K=3,5,8,10\) 的 \(\mathrm{MF1}\) 分别达到 0.9395、0.9387、0.9498 和 0.9608。此后，曲线总体趋于收敛。该趋势表明，固定示例的具体组成仍会影响上下文学习，但当示例数量达到一定规模后，不同 \(K\) 的最终行动表现差异明显缩小。在当前任务中，适量的完整案例示例比继续扩大候选证据数量更能改善行动选择，而 \(n=16\) 后新增示例主要增加 token 成本。进一步增加至 \(n=20\) 后，两项行动指标未再提升，但单个示例池完成 60 例评估的平均总 token 由约 \(2.739\)M 增至约 \(3.364\)M。
+
+值得注意的是，由图~\ref{fig:b1-k-n}(c)我们可以看到尽管\(\mathrm{SCA\mbox{-}F1@K}\) 随 \(K\) 和 \(n\) 增加而总体提高，增加幅度并没有ACC和MF1明显。这一差异并不矛盾：学习固定示例能够改善模型对行动标签的选择，却不会改变 BM25 候选包中已有的无关证据比例。因此，较高的 \(\mathrm{Acc}\) 表明模型能够在候选包中形成正确的优先核查判断，而相对较低的 \(\mathrm{SCA\mbox{-}F1@K}\) 则保留了候选证据质量仍受词汇检索限制的信息。该结果进一步说明，最终行动正确性与证据--行动联合质量应当分别报告。
+
+
+
+
+\subsection{B2：全库 LLM 证据选择的端到端消融}
+
+B2 进一步要求 LLM 面向完整证据库选择候选证据，用于考察全库证据选择误差如何与证据条件下的行动判断误差共同影响最终输出。第 4.1 节结果已表明使用LLM对全证据库访问本身不会自动提高表现形成稳定的证据--行动映射。因此我们设计 \textit{selector}、\textit{action} 和 \textit{both} 三种设置，分析学习固定示例应如何作用于证据选择端和行动选择端：\textit{selector} 仅在全库证据选择阶段提供固定示例；\textit{action} 仅在候选证据条件下的行动选择阶段提供固定示例；\textit{both} 则在两个阶段均提供固定示例。三种配置均不更新模型参数。
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{figs/b2_kn_sca_f1_grouped_bars.png}\\[-2pt]
+  \small (a) \(\mathrm{SCA\mbox{-}F1@K}\)\\[5pt]
+
+  \includegraphics[width=0.90\columnwidth]{figs/b2_kn_mf1_grouped_bars.png}\\[-2pt]
+  \small (b) \(\mathrm{MF1}\)
+
+  \caption{在不同候选证据数量 \(K\) 与固定示例数量 \(n\) 下的联合比较。（a）语义--行动对 F1 值 \(\mathrm{SCA\mbox{-}F1@K}\)；（b）宏平均 F1 值 \(\mathrm{MF1}\)；}
+  \label{fig:b2-stage-metrics}
+\end{figure}
+图~\ref{fig:b2-stage-metrics} 同时给出了SCA-F1和MF1两项指标在完整 \(K\)--\(n\) 网格中给出一致的主要趋势：\textit{both} 在全部组合下均取得最高值。这表明，当固定示例同时进入全库证据选择和候选证据条件下的行动选择阶段时，模型不仅更容易输出正确的固定检查建议，也更容易使该建议与金标准语义论据保持一致。
+
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figs/b0_b1_b2_radar_grid_pool_01.png}
+  \caption{在不同候选证据数量 \(K\) 与固定示例数量 \(n\) 下，B0、B1 与 B2 配置的多指标比较。依次报告 \(\mathrm{SP@K}\)、\(\mathrm{SR@K}\)、\(\mathrm{SF1@K}\)、\(\mathrm{SCA\mbox{-}F1@K}\)、\(\mathrm{Acc}\) 与 \(\mathrm{MF1}\)。}
+  \label{fig:b0-b1-b2-radar-grid}
+\end{figure*}
+两个单端配置的相对表现则随 \(K\) 改变。在 \(K=3\) 时，\textit{selector} 在两项端到端指标上均优于 \textit{action}；例如，\(n=12\) 时，其 \(\mathrm{SCA\mbox{-}F1@K}\)/\(\mathrm{MF1}\) 为 \(0.684/0.812\)，高于 \textit{action} 的 \(0.432/0.746\)。而在 \(K=8,n=8\) 时，\textit{action} 的对应结果为 \(0.466/0.744\)，高于 \textit{selector} 的 \(0.218/0.242\)。结合图~\ref{fig:b0-b1-b2-radar-grid}，较大的证据集合K虽然可能增加语义覆盖，却也增加对固定建议的判断的难度，因此仅提升选择端的语义相关性不足以保证得到一个准确的最终建议。而示例数量 \(n\) 的作用同样并非单调递增。例如，对 \textit{both} 而言，在 \(K=5\) 和 \(K=8\) 下，\(n=8\) 的 \(\mathrm{SCA\mbox{-}F1@K}\) 和 \(\mathrm{MF1}\) 均高于 \(n=12\)。因此不存在跨所有 \(K\)--\(n\) 条件稳定不变的优劣排序；而 \textit{both} 在两项指标上的持续领先表明，端到端证据选择任务需要证据选择端与行动选择端协同获得示例支持。
+
+与 B1 的比较进一步界定了这一结论的边界。图~\ref{fig:b0-b1-b2-radar-grid}显示，B2-\textit{both} 在全部图示设置中均具有高于 B1 的 \(\mathrm{SP@K}\) 和 \(\mathrm{SF1@K}\)，却仍不能在ACC和MF1中占优。即使其有更强的语义证据匹配机制，也不必然转化为更高的行动表现。例如，在 \(K=8,n=12\) 时，B2-\textit{both} 的 Accuracy/Macro-F1 为 \(0.8667/0.8638\)，低于 B1 的 \(0.9833/0.9833\)。在 \(K=3\) 的小规模、相对集中的候选证据条件下，B2-\textit{both} 的 \(\mathrm{SCA\mbox{-}F1@K}\)、Accuracy 与 \(\mathrm{MF1}\) 均随 \(n\) 从 4 增至 12 而提高。尽管 \(n=12\) 时的最终行动表现仍略低于 B1，但该配置能够在较小的证据包中提供更强的语义证据匹配与证据--行动联合支撑。因此，B1 与 B2 并非绝对优劣关系：B1 通过 BM25 候选包提供更稳定的端到端行动选择；B2-\textit{both} 则提供更强的语义证据匹配与证据--行动联合支撑。在K=3这样的小规模证据约束下，越多的示例n起到的效果越好，能够在准确度略逊色于B1的情况下提供更好的证据约束的诊断辅助。
+
+
+
+
+
+
+

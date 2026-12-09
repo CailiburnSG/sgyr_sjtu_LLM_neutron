@@ -38,6 +38,16 @@ paper/v3/zh_tex/*.out
 paper/v3/zh_tex/*.blg
 paper/v3/zh_tex/*.bbl
 paper/v3/zh_tex/*.spl
+paper/v4/zh_tex/*.log
+paper/v4/zh_tex/*.fls
+paper/v4/zh_tex/*.fdb_latexmk
+paper/v4/zh_tex/*.aux
+paper/v4/zh_tex/*.out
+paper/v4/zh_tex/*.blg
+paper/v4/zh_tex/*.bbl
+paper/v4/zh_tex/*.spl
+paper/v4/zh_tex/*.xdv
+paper/v4/zh_tex/*.synctex.gz
 
 # Local experiment runtime (not for GitHub)
 .venv/

@@ -1,0 +1,45 @@
+% !TeX program = xelatex
+% V4 Chinese manuscript. Compile with: latexmk -xelatex -synctex=1 main.tex
+\documentclass[UTF8,10pt,a4paper,twocolumn]{ctexart}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,longtable,array,graphicx,float,placeins}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref,xurl}
+\usepackage{capt-of}
+
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue}
+\setlength{\columnsep}{0.75cm}
+% Keep the dense two-column manuscript readable while avoiding default float gaps.
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+\graphicspath{{../}{../figs/}}
+\title{证据约束的无标签中子电流时序诊断辅助}
+\author{作者信息待补充}
+\date{}
+\begin{document}
+\raggedbottom
+\maketitle
+
+\begin{abstract}
+待在中文正文与图表稳定后撰写。
+\end{abstract}
+
+\noindent\textbf{关键词：}中子仪表；无标签时序；诊断辅助；可追溯观测；检索增强；证据溯源
+
+\input{sections/01_introduction_zh}
+\input{sections/02_related_work_zh}
+\input{sections/03_framework_zh}
+\input{sections/04_evaluation_zh}
+\input{sections/05_conclusion_zh}
+%\input{sections/06_conclusion_zh}
+%\graphicspath{{../figs/}}
+\clearpage
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+\end{document}

@@ -1,6 +1,19 @@
 {
   "latex-workshop.latex.tools": [
     {
+      "name": "latexmk-xelatex",
+      "command": "latexmk",
+      "args": [
+        "-xelatex",
+        "-cd",
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-halt-on-error",
+        "%DOC%"
+      ]
+    },
+    {
       "name": "xelatex",
       "command": "xelatex",
       "args": [
@@ -19,6 +32,12 @@
   ],
   "latex-workshop.latex.recipes": [
     {
+      "name": "XeLaTeX (latexmk)",
+      "tools": [
+        "latexmk-xelatex"
+      ]
+    },
+    {
       "name": "XeLaTeX → BibTeX → XeLaTeX ×2 (V3 Chinese)",
       "tools": [
         "xelatex",
@@ -29,5 +48,6 @@
     }
   ],
   "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.autoBuild.run": "onSave",
   "latex-workshop.view.pdf.viewer": "tab"
 }
